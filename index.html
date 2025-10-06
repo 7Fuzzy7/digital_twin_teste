@@ -1,215 +1,220 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dashboard Digital Twin</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root{ --bg:#0b0d12; --card:#141824; --muted:#8a93a6; --text:#e7ecf5; --ok:#15b374; --warn:#d97706; --bad:#ef4444; }
-    *{box-sizing:border-box}
-    body{ margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif }
-    header{ padding:16px 18px; border-bottom:1px solid #1f2433; display:flex; gap:14px; align-items:center; flex-wrap:wrap }
-    h2{ margin:0 }
-    .status{ font-size:14px; color:var(--muted); display:flex; align-items:center; gap:8px }
-    .dot{ width:10px; height:10px; border-radius:50%; background:#555 }
-    .status.ok .dot{ background:var(--ok) }
-    .status.bad .dot{ background:var(--bad) }
-    main{ padding:18px; max-width:1200px; margin:0 auto }
-    .grid{ display:grid; gap:14px; grid-template-columns:repeat(6,1fr) }
-    .card{ background:var(--card); border:1px solid #1f2433; border-radius:14px; padding:14px; box-shadow:0 6px 20px rgba(0,0,0,.25) }
-    .card h3{ margin:0 0 6px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted) }
-    .value{ font-size:22px; font-weight:700 }
-    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; color:#c9d4ee; font-size:12px; white-space:pre-wrap; word-break:break-word }
-    .pill{ display:inline-block; padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px; border:1px solid transparent }
-    .pill.ok{ background:rgba(21,179,116,.1); color:var(--ok); border-color:rgba(21,179,116,.3) }
-    .pill.bad{ background:rgba(239,68,68,.1); color:var(--bad); border-color:rgba(239,68,68,.3) }
-    .pill.warn{ background:rgba(217,119,6,.1); color:var(--warn); border-color:rgba(217,119,6,.3) }
-    .muted{ color:var(--muted) }
-    .chart-card{ grid-column:span 6 }
-    .span2{ grid-column:span 2 }
-    .span3{ grid-column:span 3 }
-    @media (max-width:900px){ .grid{ grid-template-columns:repeat(3,1fr) } .chart-card{ grid-column:span 3 } }
-    @media (max-width:600px){ .grid{ grid-template-columns:repeat(2,1fr) } .chart-card{ grid-column:span 2 } }
-    .flash{ animation:flash .25s ease }
-    @keyframes flash{ from{ box-shadow:0 0 0 0 rgba(239,68,68,.6) } to{ box-shadow:0 0 0 10px rgba(239,68,68,0) } }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Digital Twin – Técnico</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
+<style>
+  :root{
+    --bg:#0b0d12; --card:#141824; --muted:#8a93a6; --text:#e7ecf5;
+    --ok:#16a34a; --warn:#d97706; --bad:#ef4444; --neutral:#94a3b8;
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 ui-sans-serif,system-ui,Segoe UI,Roboto,Ubuntu,Arial,sans-serif}
+  header{padding:16px 20px;border-bottom:1px solid #1f2433;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .grid{display:grid;gap:12px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--card);border:1px solid #1f2433;border-radius:14px;padding:14px;box-shadow:0 1px 8px rgba(0,0,0,.25)}
+  .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .value{font-size:28px;font-weight:700;margin-top:6px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .badge{padding:4px 8px;border-radius:8px;font-weight:600}
+  .ok{background:color-mix(in oklab, var(--ok) 20%, transparent);color:var(--ok)}
+  .warn{background:color-mix(in oklab, var(--warn) 20%, transparent);color:var(--warn)}
+  .crit{background:color-mix(in oklab, var(--bad) 20%, transparent);color:var(--bad)}
+  .chart-wrap{background:var(--card);border:1px solid #1f2433;border-radius:14px;margin:16px;padding:14px;position:relative}
+  .chart-toolbar{position:absolute; top:10px; right:14px; display:flex; gap:6px}
+  button{background:#1f2937;color:#e7ecf5;border:1px solid #334155;border-radius:10px;padding:6px 10px;cursor:pointer}
+  canvas{width:100% !important; height:420px !important}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:8px;border-bottom:1px solid #20283a;color:#cbd5e1;font-size:13px}
+</style>
 </head>
 <body>
 <header>
-  <h2>Digital Twin</h2>
-  <div id="conn" class="status"><span class="dot"></span><span id="conn-txt">Conectando…</span></div>
-  <div class="muted" id="hints"></div>
+  <h2 style="margin:0">Digital Twin – Técnico</h2>
+  <span id="status" class="badge warn">Conectando…</span>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center">
+    <span class="label">Ideal(ms)</span><input id="cfgIdeal" type="number" value="1200">
+    <span class="label">Tolerância(ms)</span><input id="cfgTol" type="number" value="200">
+    <span class="label">Vib RMS</span><input id="cfgVib" type="number" step="0.1" value="1.8">
+    <button id="btnCfg">Aplicar</button>
+  </div>
 </header>
 
-<main>
-  <div class="grid">
-    <div class="card span2"><h3>Vibração (EMA)</h3><div class="value"><span id="vib">--</span> g</div></div>
-    <div class="card"><h3>Alarme</h3><div id="alarm" class="pill warn">Aguardando</div></div>
-    <div class="card"><h3>Beep</h3><div id="beep" class="pill ok">OFF</div></div>
-    <div class="card"><h3>FC Start</h3><div class="value" id="fcStart">--</div></div>
-    <div class="card"><h3>FC End</h3><div class="value" id="fcEnd">--</div></div>
-
-    <div class="card"><h3>Último ciclo (ms)</h3><div class="value" id="cycle">--</div></div>
-    <div class="card"><h3>Tempo desde último ciclo</h3><div class="value" id="sinceCycle">--</div></div>
-    <div class="card"><h3>Média ciclos (N)</h3><div class="value" id="avgCycle">--</div></div>
-    <div class="card"><h3>p95 ciclos</h3><div class="value" id="p95Cycle">--</div></div>
-    <div class="card"><h3>Mín / Máx (ms)</h3><div class="value" id="minmaxCycle">--</div></div>
-    <div class="card"><h3>Taxa (ciclos/min)</h3><div class="value" id="rate">--</div></div>
-
-    <div class="card"><h3>Total de ciclos</h3><div class="value" id="cycles">--</div></div>
-    <div class="card"><h3>Baseline (g)</h3><div class="value" id="base">--</div></div>
-    <div class="card"><h3>Tempo (ms)</h3><div class="value" id="time">--</div></div>
-
-    <div class="card chart-card">
-      <h3>Vibração ao vivo</h3>
-      <canvas id="vibChart" height="110"></canvas>
-    </div>
-
-    <div class="card chart-card">
-      <h3>Último pacote</h3>
-      <div id="raw" class="mono">{ }</div>
-    </div>
+<section class="grid">
+  <div class="card">
+    <div class="label">Ciclo Atual vs Ideal</div>
+    <div class="value" id="cycleVal">-- ms</div>
+    <div class="row"><span class="badge" id="cycleBadge">--</span><span id="idealTxt" class="label"></span></div>
   </div>
-</main>
+  <div class="card">
+    <div class="label">Vibração RMS</div>
+    <div class="value" id="vibVal">-- g</div>
+    <div class="row"><span class="badge" id="vibBadge">--</span><span id="vibLimitTxt" class="label"></span></div>
+  </div>
+  <div class="card">
+    <div class="label">Latência</div>
+    <div class="value" id="latVal">-- ms</div>
+  </div>
+  <div class="card">
+    <div class="label">Fins-de-curso</div>
+    <div class="value" id="switchVal">TOP: -- | BASE: --</div>
+  </div>
+</section>
+
+<section class="chart-wrap">
+  <div class="chart-toolbar">
+    <button id="zoomTol">Zoom Tolerância</button>
+    <button id="zoomAuto">Zoom Automático</button>
+    <button id="zoomReset">Reset Zoom</button>
+    <button id="fullScreen">Tela cheia</button>
+  </div>
+  <canvas id="cycleChart"></canvas>
+</section>
+
+<section class="card" style="margin:16px">
+  <div class="label">Eventos</div>
+  <table id="eventsTbl"><thead><tr><th>Hora</th><th>Nível</th><th>Mensagem</th></tr></thead><tbody></tbody></table>
+</section>
 
 <script>
-  // --- Query params: ws, vib_on, vib_off, cycle_window ---
-  const qs = new URLSearchParams(location.search);
-  const wsOverride = qs.get('ws');
-  const VIB_ON  = parseFloat(qs.get('vib_on')  || '0.12'); // sincronizado com o firmware
-  const VIB_OFF = parseFloat(qs.get('vib_off') || '0.06');
-  const CYCLE_WINDOW = parseInt(qs.get('cycle_window') || '20', 10);
+const WS_URL = (location.hostname === "localhost" ? "ws://localhost:3000" : `ws://${location.host}`);
+let cfg = { ideal_cycle_ms:1200, tolerance_ms:200, vibration_rms_limit:1.8 };
 
-  const guessedHost = (location.hostname==='localhost'||location.hostname==='127.0.0.1')
-      ? 'localhost' : location.hostname;
-  const WS_URL = `ws://${wsOverride || (guessedHost + ':3000')}`;
+const el = (id)=>document.getElementById(id);
+function setBadge(id, text, cls){ const b=el(id); b.textContent=text; b.className="badge "+cls; }
 
-  // --- UI helpers ---
-  const el = id => document.getElementById(id);
-  function setConn(cls, txt){ const c=el('conn'); c.className='status '+cls; el('conn-txt').textContent=txt; }
-  el('hints').textContent = `WS: ${WS_URL} | VIB_ON=${VIB_ON} VIB_OFF=${VIB_OFF} | janela ciclos=${CYCLE_WINDOW}`;
+const ctx = document.getElementById('cycleChart').getContext('2d');
 
-  // --- Chart setup ---
-  const ctx = document.getElementById('vibChart').getContext('2d');
-  const vibData = { labels:[], datasets:[{ label:'vib_ema (g)', data:[], tension:0.25, pointRadius:0, borderWidth:2 }]};
-  const chart = new Chart(ctx, { type:'line', data:vibData, options:{
-    animation:false, responsive:true,
-    scales:{ x:{ ticks:{ display:false } }, y:{ beginAtZero:true } },
-    plugins:{ legend:{ display:false } }
-  }});
-  const MAX_POINTS = 300; // ~60s se você envia ~5Hz
+// Paleta técnica
+const col = {
+  cycle: "#16a34a",      // verde (ciclo medido)
+  ideal: "#94a3b8",      // neutro (ideal)
+  limit: "#d97706",      // âmbar (limites)
+  band: "rgba(217,119,6,0.12)" // banda sutil
+};
 
-  // --- Estatística de ciclos ---
-  const cycleBuf = []; // {t, ms}
-  let lastCyclesCount = null;
-  function quantile(sorted, q){ const p=(sorted.length-1)*q; const b=Math.floor(p); const r=p-b; return sorted[b+1]!==undefined ? sorted[b]+r*(sorted[b+1]-sorted[b]) : sorted[b]; }
-  function cycleStats(){
-    const arr = cycleBuf.slice(-CYCLE_WINDOW).map(c=>c.ms);
-    if (!arr.length) return null;
-    const sum = arr.reduce((a,b)=>a+b,0);
-    const mean = sum/arr.length;
-    const sorted=[...arr].sort((a,b)=>a-b);
-    const p95 = quantile(sorted, 0.95);
-    const min = sorted[0], max = sorted[sorted.length-1];
-    return {mean, p95, min, max, n:arr.length};
+// datasets: lower -> upper (fill target 0) para banda âmbar sutil
+const chartData = { labels:[], datasets:[
+  { label:"Limite inferior (Ideal − Tolerância)", data:[], borderColor:col.limit, backgroundColor:col.band, borderWidth:1, borderDash:[4,6], fill:false, pointRadius:0 },
+  { label:"Limite superior (Ideal + Tolerância)", data:[], borderColor:col.limit, backgroundColor:col.band, borderWidth:1, borderDash:[4,6], fill:{target:0}, pointRadius:0 },
+  { label:"Ideal (ms)", data:[], borderColor:col.ideal, borderWidth:1, borderDash:[6,6], fill:false, pointRadius:0 },
+  { label:"Ciclo medido (ms)", data:[], borderColor:col.cycle, borderWidth:2, fill:false }
+]};
+
+const chart = new Chart(ctx,{ type:'line', data:chartData, options:{
+  animation:false, responsive:true, maintainAspectRatio:false,
+  scales:{ y:{ beginAtZero:false, grid:{color:"rgba(148,163,184,0.12)"} }, x:{ grid:{color:"rgba(148,163,184,0.08)"}, ticks:{display:false} } },
+  plugins:{
+    legend:{ labels:{ boxWidth:12, color:"#e7ecf5" } },
+    zoom:{
+      zoom:{ wheel:{enabled:true}, pinch:{enabled:true}, mode:'y' },
+      pan:{ enabled:true, mode:'y' }
+    }
   }
-  function cycleRatePerMin(nowMs){
-    const oneMinAgo = nowMs - 60000;
-    const cnt = cycleBuf.filter(c=>c.t>=oneMinAgo).length;
-    return cnt; // ciclos/min na janela de 60s
+}});
+
+// throttle
+let updating=false;
+function scheduleUpdate(){ if(!updating){ updating=true; requestAnimationFrame(()=>{ chart.update(); updating=false; }); } }
+
+function pushChart(ms){
+  const ideal = cfg.ideal_cycle_ms, tol = cfg.tolerance_ms;
+  const lower = ideal - tol, upper = ideal + tol;
+  chartData.labels.push(""+(chartData.labels.length+1));
+  chartData.datasets[0].data.push(lower);
+  chartData.datasets[1].data.push(upper);
+  chartData.datasets[2].data.push(ideal);
+  chartData.datasets[3].data.push(ms);
+  if (chartData.labels.length>300){
+    chartData.labels.shift(); chartData.datasets.forEach(d=>d.data.shift());
   }
-  function sinceLastCycle(nowMs){
-    if (!cycleBuf.length) return null;
-    return nowMs - cycleBuf[cycleBuf.length-1].t;
+}
+
+function zoomToTolerance(){
+  const ideal = cfg.ideal_cycle_ms, tol = cfg.tolerance_ms;
+  const padding = Math.max(20, tol*0.5);
+  chart.options.scales.y.min = ideal - tol - padding;
+  chart.options.scales.y.max = ideal + tol + padding;
+  chart.update('none');
+}
+function zoomAuto(){
+  const all = chartData.datasets[3].data;
+  if (!all.length){ chart.resetZoom(); return; }
+  let min = Math.min(...all), max = Math.max(...all);
+  if (!isFinite(min) || !isFinite(max)){ chart.resetZoom(); return; }
+  const pad = Math.max(10, (max-min)*0.2);
+  chart.options.scales.y.min = min - pad;
+  chart.options.scales.y.max = max + pad;
+  chart.update('none');
+}
+
+document.getElementById('zoomTol').onclick = zoomToTolerance;
+document.getElementById('zoomAuto').onclick = zoomAuto;
+document.getElementById('zoomReset').onclick = ()=>{ chart.resetZoom(); chart.options.scales.y.min = undefined; chart.options.scales.y.max = undefined; chart.update('none'); };
+document.getElementById('fullScreen').onclick = ()=>{
+  const wrap = document.querySelector('.chart-wrap');
+  if (!document.fullscreenElement){ wrap.requestFullscreen(); } else { document.exitFullscreen(); }
+};
+
+function refreshEvents(){
+  fetch("/events").then(r=>r.json()).then(ev=>{
+    const tb = document.querySelector("#eventsTbl tbody");
+    tb.innerHTML = "";
+    ev.slice(-50).reverse().forEach(e=>{
+      const tr = document.createElement("tr");
+      const t = new Date(e.ts).toLocaleTimeString();
+      tr.innerHTML = `<td>${t}</td><td>${e.level}</td><td>${e.msg}</td>`;
+      tb.appendChild(tr);
+    });
+  });
+}
+
+const ws = new WebSocket(WS_URL);
+ws.onopen = ()=>{ setBadge("status","Conectado","ok"); };
+ws.onclose = ()=>{ setBadge("status","Desconectado","crit"); };
+ws.onmessage = (ev)=>{
+  const msg = JSON.parse(ev.data);
+  if (msg.topic === "twin/config"){
+    cfg = msg.payload;
+    el("cfgIdeal").value = cfg.ideal_cycle_ms;
+    el("cfgTol").value = cfg.tolerance_ms;
+    el("cfgVib").value = cfg.vibration_rms_limit;
+    el("idealTxt").textContent = `Ideal ${cfg.ideal_cycle_ms}±${cfg.tolerance_ms} ms`;
+    el("vibLimitTxt").textContent = `Limite ${cfg.vibration_rms_limit} RMS`;
+    zoomToTolerance();
   }
+  if (msg.topic === "twin/summary"){
+    const p = msg.payload;
+    el("cycleVal").textContent = `${p.cycle_ms||0} ms`;
+    el("vibVal").textContent = `${p.vibration_rms||0} g`;
+    el("latVal").textContent = `${p.latency_ms||0} ms`;
+    el("switchVal").textContent = `TOP: ${p.top_switch} | BASE: ${p.base_switch}`;
 
-  // --- Histerese local de alarme de vibração (espelha firmware) ---
-  let vibAlarm = false;
+    setBadge("cycleBadge", p.cycle_status, p.cycle_status==="OK"?"ok":(p.cycle_status==="WARN"?"warn":"crit"));
+    setBadge("vibBadge", p.vibration_status, p.vibration_status==="OK"?"ok":(p.vibration_status==="WARN"?"warn":"crit"));
 
-  // --- WebSocket com auto-reconnect ---
-  let ws;
-  function connectWS(){
-    setConn('bad','Conectando…');
-    try{ ws = new WebSocket(WS_URL); } catch(e){ setTimeout(connectWS, 1200); return; }
-    ws.onopen = ()=> setConn('ok','Conectado');
-    ws.onclose= ()=> { setConn('bad','Desconectado'); setTimeout(connectWS, 1200); };
-    ws.onerror= ()=> setConn('bad','Erro');
-    ws.onmessage = (ev)=>{
-      let d; try{ d=JSON.parse(ev.data); }catch{ return; }
+    cfg.ideal_cycle_ms = p.ideal_cycle_ms;
+    cfg.tolerance_ms = p.tolerance_ms;
+    cfg.vibration_rms_limit = p.vibration_rms_limit;
 
-      // --- Atualiza elementos simples ---
-      if ('vib_ema' in d) el('vib').textContent = Number(d.vib_ema).toFixed(4);
-      if ('baseline_g' in d) el('base').textContent = Number(d.baseline_g).toFixed(4);
-      if ('t' in d) el('time').textContent = d.t;
-      if ('fc_start' in d) el('fcStart').textContent = d.fc_start===0 ? 'PRESS' : 'RELEASE';
-      if ('fc_end' in d)   el('fcEnd').textContent   = d.fc_end===0   ? 'PRESS' : 'RELEASE';
-      if ('cycle_ms' in d) el('cycle').textContent   = d.cycle_ms;
-      if ('cycles' in d)   el('cycles').textContent  = d.cycles;
-
-      // --- Armazena ciclos quando incrementa contador ---
-      if ('cycles' in d && 'cycle_ms' in d){
-        if (lastCyclesCount===null) lastCyclesCount = d.cycles;
-        if (d.cycles > lastCyclesCount && d.cycle_ms>0){
-          cycleBuf.push({ t: d.t, ms: d.cycle_ms });
-          if (cycleBuf.length > 500) cycleBuf.shift();
-          lastCyclesCount = d.cycles;
-        }
-      }
-
-      // --- Histerese de vibração para "alarme" visual ---
-      if ('vib_ema' in d){
-        if (!vibAlarm && d.vib_ema >= VIB_ON)  vibAlarm = true;
-        if (vibAlarm  && d.vib_ema <= VIB_OFF) vibAlarm = false;
-        const pill = el('alarm');
-        pill.className = 'pill ' + (vibAlarm ? 'bad' : 'ok');
-        pill.textContent = vibAlarm ? 'ALERTA' : 'OK';
-      }
-
-      // --- Beep visual (pode piscar rápido) ---
-      if ('beep_active' in d){
-        const b = el('beep');
-        if (d.beep_active){
-          b.className = 'pill bad flash';
-          b.textContent = 'BEEP';
-          // remove a classe 'flash' depois de um tempo para poder reanimar
-          setTimeout(()=>{ b.className='pill bad'; }, 250);
-        } else {
-          b.className = 'pill ok';
-          b.textContent = 'OFF';
-        }
-      }
-
-      // --- Painéis derivados: média/p95/min/max/rate/since ---
-      const st = cycleStats();
-      if (st){
-        el('avgCycle').textContent = `${st.mean.toFixed(0)}  (N=${st.n})`;
-        el('p95Cycle').textContent = st.p95.toFixed(0);
-        el('minmaxCycle').textContent = `${st.min.toFixed(0)} / ${st.max.toFixed(0)}`;
-      }
-      if ('t' in d){
-        const rate = cycleRatePerMin(d.t);
-        el('rate').textContent = rate.toFixed(0);
-        const since = sinceLastCycle(d.t);
-        el('sinceCycle').textContent = since==null ? '—' : `${since.toFixed(0)} ms`;
-      }
-
-      // --- Gráfico de vibração ---
-      if ('vib_ema' in d){
-        vibData.labels.push('');
-        vibData.datasets[0].data.push(Number(d.vib_ema));
-        if (vibData.labels.length > MAX_POINTS){
-          vibData.labels.shift(); vibData.datasets[0].data.shift();
-        }
-        chart.update();
-      }
-
-      // --- Bruto ---
-      el('raw').textContent = JSON.stringify(d, null, 2);
-    };
+    pushChart(p.cycle_ms||0);
+    scheduleUpdate();
+    refreshEvents();
   }
-  connectWS();
+};
+
+document.getElementById("btnCfg").onclick = ()=>{
+  const payload = {
+    ideal_cycle_ms: Number(el("cfgIdeal").value),
+    tolerance_ms: Number(el("cfgTol").value),
+    vibration_rms_limit: Number(el("cfgVib").value)
+  };
+  ws.send(JSON.stringify({ topic:"twin/config", payload }));
+  setTimeout(zoomToTolerance, 50);
+};
 </script>
 </body>
 </html>
